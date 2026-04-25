@@ -1,0 +1,338 @@
+================================================================
+  RCLOS – Reality-Centric Learning OS
+  Complete Setup & Run Guide
+  Works on: Windows 10/11
+================================================================
+
+WHAT YOU NEED BEFORE STARTING
+-------------------------------
+- Internet connection
+- A Google account (for Firebase)
+- About 30-45 minutes for first-time setup (mostly downloads)
+
+
+================================================================
+PART 1 – INSTALL REQUIRED SOFTWARE
+================================================================
+
+STEP 1: Install Git
+-------------------
+Download from: https://git-scm.com/download/win
+Run installer with all default options.
+Verify: open Command Prompt and type:
+    git --version
+
+
+STEP 2: Install Java JDK 17
+----------------------------
+Download from: https://www.oracle.com/java/technologies/downloads/#java17
+Choose: Windows x64 Installer
+Run installer with all default options.
+Verify:
+    java -version
+
+
+STEP 3: Install Python 3.11 or higher
+--------------------------------------
+Download from: https://www.python.org/downloads/
+IMPORTANT: Check "Add Python to PATH" during install.
+Verify:
+    python --version
+
+
+STEP 4: Install Flutter SDK
+-----------------------------
+Option A – Download zip (recommended):
+  1. Go to: https://docs.flutter.dev/get-started/install/windows
+  2. Download the latest stable Flutter SDK zip
+  3. Extract to: C:\flutter
+  4. Add to PATH:
+     - Search "Environment Variables" in Windows search
+     - Under "User variables" click PATH → Edit → New
+     - Add: C:\flutter\bin
+     - Click OK on all dialogs
+
+Option B – Git clone:
+    git clone https://github.com/flutter/flutter.git -b stable C:\flutter
+
+Verify (open a NEW Command Prompt):
+    flutter --version
+
+
+STEP 5: Install Android SDK
+-----------------------------
+  1. Download Android command line tools from:
+     https://developer.android.com/studio#command-tools
+     (Click "Command line tools only" → download Windows zip)
+
+  2. Create folder: C:\Android\Sdk\cmdline-tools\latest
+  3. Extract the zip contents INTO that folder
+     (so you have C:\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat)
+
+  4. Add to Environment Variables:
+     - ANDROID_HOME = C:\Android\Sdk
+     - ANDROID_SDK_ROOT = C:\Android\Sdk
+     - Add to PATH: C:\Android\Sdk\cmdline-tools\latest\bin
+     - Add to PATH: C:\Android\Sdk\platform-tools
+     - Add to PATH: C:\Android\Sdk\emulator
+
+  5. Open a NEW Command Prompt and run:
+     sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "emulator" "system-images;android-34;google_apis;x86_64"
+
+  6. Accept all licenses:
+     sdkmanager --licenses
+     (type y and press Enter for each one)
+
+  7. Create an Android emulator:
+     avdmanager create avd --name RCLOS_Pixel6 --package "system-images;android-34;google_apis;x86_64" --device "pixel_6" --force
+
+
+================================================================
+PART 2 – GET THE PROJECT FILES
+================================================================
+
+STEP 6: Copy project files
+----------------------------
+Copy the entire project folder to your computer.
+The folder structure should look like:
+
+    rclos/
+    ├── backend/
+    │   ├── app/
+    │   ├── firebase_credentials.json   ← REQUIRED
+    │   ├── .env
+    │   └── requirements.txt
+    └── flutter_app/
+        ├── lib/
+        ├── android/
+        │   └── app/
+        │       └── google-services.json  ← REQUIRED
+        └── pubspec.yaml
+
+IMPORTANT: You need two Firebase files:
+  - backend/firebase_credentials.json   (service account key)
+  - flutter_app/android/app/google-services.json
+
+These are tied to the Firebase project "rclos-2c004".
+If you need new ones, go to: https://console.firebase.google.com/project/rclos-2c004
+
+
+================================================================
+PART 3 – SET UP THE BACKEND
+================================================================
+
+STEP 7: Create Python virtual environment
+------------------------------------------
+Open Command Prompt, navigate to the backend folder:
+    cd path\to\rclos\backend
+
+Create virtual environment:
+    python -m venv venv
+
+Activate it:
+    venv\Scripts\activate
+
+You should see (venv) at the start of the line.
+
+
+STEP 8: Install backend dependencies
+--------------------------------------
+(Make sure venv is activated from Step 7)
+
+    pip install fastapi uvicorn[standard] pydantic pydantic-settings python-multipart aiofiles firebase-admin email-validator
+
+Verify:
+    python -c "from app.main import app; print('Backend OK')"
+
+
+STEP 9: Configure backend environment
+---------------------------------------
+Make sure the file backend\.env contains:
+
+    APP_ENV=production
+    APP_NAME=RCLOS
+    FIREBASE_CREDENTIALS_PATH=firebase_credentials.json
+    GEMINI_API_KEY=
+
+(GEMINI_API_KEY is optional – leave blank for mock AI responses)
+(To get a real Gemini key: https://aistudio.google.com/app/apikey)
+
+
+================================================================
+PART 4 – SET UP THE FLUTTER APP
+================================================================
+
+STEP 10: Install Flutter dependencies
+---------------------------------------
+Open a NEW Command Prompt, navigate to flutter_app:
+    cd path\to\rclos\flutter_app
+
+Run:
+    flutter pub get
+
+This downloads all Dart packages. Takes 1-2 minutes.
+
+
+================================================================
+PART 5 – RUN THE APP
+================================================================
+
+You need THREE terminal windows open at the same time.
+
+--- TERMINAL 1: Start the Backend ---
+    cd path\to\rclos\backend
+    venv\Scripts\activate
+    python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+You should see:
+    INFO: Uvicorn running on http://0.0.0.0:8000
+    INFO: Application startup complete.
+
+Leave this running.
+
+
+--- TERMINAL 2: Start the Android Emulator ---
+    C:\Android\Sdk\emulator\emulator.exe -avd RCLOS_Pixel6 -no-snapshot-load -gpu swiftshader_indirect
+
+Wait until the Android home screen appears (takes 2-5 minutes first time).
+Leave this running.
+
+
+--- TERMINAL 3: Run the Flutter App ---
+First, set up port forwarding (run this AFTER emulator is booted):
+    C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8000 tcp:8000
+
+Then run the app:
+    cd path\to\rclos\flutter_app
+    flutter run -d emulator-5554
+
+First build takes 3-5 minutes (Gradle downloads).
+Subsequent runs are much faster.
+
+You should see:
+    Flutter run key commands.
+    r Hot reload.
+    R Hot restart.
+
+
+================================================================
+PART 6 – USING THE APP
+================================================================
+
+1. The app opens to a Login screen
+2. Tap "Sign Up" to create a new account
+3. Enter name, email, password, choose your role
+4. You're in! Explore:
+   - Learn tab: Enter a concept and answer, get AI evaluation
+   - Lab tab: Browse real-world problems, submit solutions
+   - Impact tab: See your contribution score
+   - Profile tab: Your account details
+
+IMPORTANT NOTES:
+- The backend must be running for the app to work
+- The emulator must be running before you run flutter run
+- adb reverse must be run each time you restart the emulator
+- Impact score starts at 0 and increases as you contribute
+
+
+================================================================
+TROUBLESHOOTING
+================================================================
+
+Problem: "flutter not recognized"
+Fix: Add C:\flutter\bin to PATH and open a new terminal
+
+Problem: "ANDROID_HOME not set"
+Fix: Set environment variable ANDROID_HOME=C:\Android\Sdk
+
+Problem: "No devices found"
+Fix: Make sure emulator is fully booted, then run:
+    adb devices
+    (should show "emulator-5554  device")
+
+Problem: "Connection refused" errors in app
+Fix: Make sure backend is running AND run:
+    adb reverse tcp:8000 tcp:8000
+
+Problem: "Gradle build failed"
+Fix: Kill any Java processes and delete the build cache:
+    taskkill /F /IM java.exe
+    rmdir /s /q flutter_app\build
+    rmdir /s /q flutter_app\android\.gradle
+    Then run flutter run again
+
+Problem: "Firebase credentials not found"
+Fix: Make sure firebase_credentials.json is in the backend/ folder
+
+Problem: Google Sign-In fails (ApiException: 10)
+Fix: Add your debug SHA-1 to Firebase Console:
+    keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android -keypass android
+    Copy the SHA1 value
+    Go to: https://console.firebase.google.com/project/rclos-2c004/settings/general
+    Click your Android app → Add fingerprint → paste SHA1 → Save
+
+Problem: Impact score shows wrong value
+Fix: Sign out and sign back in. The score recalculates on login.
+
+
+================================================================
+QUICK REFERENCE – ALL COMMANDS
+================================================================
+
+# Backend (run once per session)
+cd backend
+venv\Scripts\activate
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Emulator (run once per session)
+C:\Android\Sdk\emulator\emulator.exe -avd RCLOS_Pixel6 -no-snapshot-load -gpu swiftshader_indirect
+
+# Port forwarding (run after emulator boots)
+C:\Android\Sdk\platform-tools\adb.exe reverse tcp:8000 tcp:8000
+
+# Flutter app
+cd flutter_app
+flutter run -d emulator-5554
+
+# Hot reload (press in flutter terminal while app is running)
+r = hot reload (fast, keeps state)
+R = hot restart (slower, resets state)
+q = quit
+
+
+================================================================
+FIREBASE PROJECT DETAILS
+================================================================
+
+Project ID:     rclos-2c004
+Project Name:   RCLOS
+Console:        https://console.firebase.google.com/project/rclos-2c004
+Firestore:      https://console.firebase.google.com/project/rclos-2c004/firestore
+Auth:           https://console.firebase.google.com/project/rclos-2c004/authentication
+API Docs:       http://localhost:8000/docs  (when backend is running)
+
+
+================================================================
+IMPACT SCORE FORMULA
+================================================================
+
+Action                  Points
+----------------------  ------
+Create a problem        +5
+Submit a solution       +10
+Solution validated      +20
+Give feedback           +2
+
+Badges:
+  0   pts = Beginner
+  40  pts = Contributor
+  100 pts = Innovator
+  200 pts = Champion
+
+
+================================================================
+  Built for RCLOS Hackathon
+  Backend: FastAPI + Firebase Firestore
+  Frontend: Flutter (Android)
+  AI: Gemini 1.5 Flash (mock if no API key)
+================================================================
